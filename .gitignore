@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE / OS
+.idea/
+.vscode/
+.cursor/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Checkpoints & large artifacts (re-download or keep local)
+*.pth
+*.pth.tar
+*.ckpt
+*.pt
+chkpt/
+**/chkpt/
+
+# Logs
+logs/
+*.log
+
+# Data (usually too large for git; remove this line if you want small scps)
+# data/
+# *.wav
+
+# Matlab / temp
+*.mat
+
+# Preserved old nested-repo metadata (see MIGRATION note in repo root if added)
+USEF-TSE/.git.bak/
+CrossNet/.git.bak/
+X-TF-GridNet/X-TF-GridNet-main/.git.bak/
