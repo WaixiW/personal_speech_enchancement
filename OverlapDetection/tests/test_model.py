@@ -55,6 +55,24 @@ def test_streaming_latency_accounting(tiny_model):
     assert abs(runner.latency_ms - (16.0 + 7 * 8.0)) < 1e-6
 
 
+def test_single_channel_fallback():
+    """With one microphone the spatial features drop out and the model still runs."""
+    from osd.model import OSDNetConfig, StreamingOSDNet
+
+    cfg = OSDNetConfig(
+        n_mics=1, n_fft=256, hop_length=128, n_bands=16, dim_hidden=8, dim_temporal=16,
+        n_tf_blocks=1, tf_dilations=(1,), n_conformer_blocks=1, num_heads=2, attn_window=8, dropout=0.0,
+    )
+    model = StreamingOSDNet(cfg).eval()
+    assert model.features.dim_frame == 0 and not model.features.use_ipd
+    wav = torch.randn(1, 1, 128 * 20 + 256)
+    out = model(wav)
+    assert out.log_probs.shape == (1, model.num_frames(wav.shape[-1]), 3)
+    # the gain guarantee survives the loss of the spatial features
+    scaled = model(wav * 10.0)
+    assert torch.allclose(out.logit_mult, scaled.logit_mult, atol=1e-3)
+
+
 def test_hysteresis_decoder():
     dec = HysteresisDecoder(onset=0.6, offset=0.4, min_duration_frames=3, min_gap_frames=2)
     probs = torch.tensor([0.1, 0.7, 0.8, 0.7, 0.5, 0.2, 0.1, 0.9, 0.9, 0.9, 0.1])

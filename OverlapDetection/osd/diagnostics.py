@@ -439,9 +439,18 @@ def format_audit(report: Dict[str, Any]) -> str:
     gs = report.get("gain_sweep", {})
     if gs:
         verdicts.append(f"max posterior deviation over +/-24 dB gain: {gs['max_prob_deviation']:.2e} (should be ~0)")
+    rs = report.get("rms_stratified", {}).get("loudness_matched", {})
+    if rs:
+        verdicts.append(
+            f"loudness-matched subset: AP {rs['average_precision']:.3f} at prior {rs['overlap_prior']:.3f} "
+            "(the only metric where loudness carries no information at all)"
+        )
     ep = report.get("energy_probe", {})
     if ep:
-        verdicts.append(f"loudness linear-probe R^2 from trunk: {ep['r2']:.3f} (should be near 0)")
+        verdicts.append(
+            f"loudness linear-probe R^2 from trunk: {ep['r2']:.3f} (watch for sudden increases; a moderate "
+            "value is expected because loud frames really are more voiced)"
+        )
     lp = report.get("level_policy", {})
     if lp and "anticorrelated" in lp and "natural" in lp:
         verdicts.append(
