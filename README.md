@@ -7,6 +7,7 @@ Monorepo layout:
 | `USEF-TSE/` | USEF-TSE training code, hybrid TSE models (`model_hybrid_tse*.py`), configs |
 | `CrossNet/` | CrossNet architecture (used by hybrid models via relative import) |
 | `X-TF-GridNet/` | Personalized TF-GridNet fork with streaming notes |
+| `OverlapDetection/` | Streaming multi-channel overlapped-speech detection, built so loudness cannot substitute for speaker multiplicity (see its `README.md`) |
 | `TSE_SOTA_RESEARCH_REPORT.md` | Literature notes on TSE directions |
 | `SPEECH_SEPARATION_MODELS_ANALYSIS.md` | Comparison of local model families |
 

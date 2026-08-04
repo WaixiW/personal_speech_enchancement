@@ -1,0 +1,70 @@
+# Small CPU-friendly configuration used for sanity runs and for the numbers quoted
+# in README.md.  Same architecture and same anti-shortcut machinery as the 6-channel
+# recipe, just fewer channels, shorter windows and a smaller trunk.
+seed: 0
+audit_items: 24
+
+sim:
+  sample_rate: 16000
+  duration: 4.0
+  n_fft: 512
+  hop_length: 160
+  n_mics: 4
+  speaker_count_probs: {1: 0.25, 2: 0.55, 3: 0.20}
+  turn_seconds: [0.5, 2.0]
+  pause_seconds: [0.05, 0.8]
+  overlap_seconds: [0.15, 1.2]
+  overlap_ratio_range: [0.0, 0.6]
+  sir_db_range: [-12.0, 12.0]
+  snr_db_range: [5.0, 25.0]
+  level_policy_probs: {natural: 0.35, flat: 0.4, anticorrelated: 0.25}
+  label_smooth_frames: 2
+
+rir:
+  array: circular
+  n_mics: 4
+  max_order: 4
+  rt60: [0.15, 0.5]
+  src_distance: [0.5, 3.0]
+
+data:
+  n_items: 512
+  n_rooms: 64
+  synthetic_speakers: 40
+  splits:
+    val:
+      n_items: 48
+
+model:
+  n_mics: 4
+  n_bands: 32
+  dim_hidden: 24
+  dim_squeeze: 4
+  n_tf_blocks: 2
+  tf_dilations: [1, 2]
+  dim_temporal: 64
+  n_conformer_blocks: 2
+  num_heads: 4
+  conv_kernel: 9
+  attn_window: 100
+  dropout: 0.05
+  gcc_max_lag: 8
+  msc_window: 8
+  level_window: 100
+
+loss:
+  class_weights: [1.0, 1.0, 3.0]
+  w_ce: 1.0
+  w_spk: 0.3
+  w_consistency: 1.0
+  w_energy_adv: 0.1
+
+train:
+  epochs: 6
+  batch_size: 4
+  grad_accum: 1
+  lr: 2.0e-3
+  warmup_steps: 50
+  num_workers: 4
+  val_items: 24
+  gain_consistency: true
