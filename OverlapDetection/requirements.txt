@@ -1,0 +1,6 @@
+torch>=2.1
+numpy>=1.24
+scipy>=1.10
+PyYAML>=6.0
+soundfile>=0.12   # only needed when reading real wav manifests
+pytest>=7.0       # tests
