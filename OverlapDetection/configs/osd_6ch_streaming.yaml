@@ -1,0 +1,134 @@
+# Streaming 6-channel overlapped-speech detection.
+#
+# Latency budget with these settings:
+#   analysis window   32 ms  (n_fft 512 @ 16 kHz)
+#   label delay        0 ms  (set model.label_delay_frames > 0 to buy lookahead)
+#   chunk buffering   set by the deployment (StreamingOSD.chunk_frames)
+seed: 0
+audit_items: 32
+
+sim:
+  sample_rate: 16000
+  duration: 8.0
+  n_fft: 512
+  hop_length: 160
+  n_mics: 6
+  ref_channel: 0
+  max_speakers_label: 2
+  n_spk_streams: 2
+  speaker_count_probs: {1: 0.25, 2: 0.55, 3: 0.20}
+  turn_seconds: [0.7, 3.5]
+  pause_seconds: [0.05, 1.2]
+  overlap_seconds: [0.15, 1.6]
+  overlap_ratio_range: [0.0, 0.6]
+  backchannel_prob: 0.25
+  same_speaker_prob: 0.05          # hard positives: one voice, two positions
+  sir_db_range: [-15.0, 15.0]      # quiet interferers included on purpose
+  sir_center_prob: 0.5
+  snr_db_range: [0.0, 25.0]
+  noise_prob: 0.9
+  target_rms_dbfs: [-30.0, -14.0]  # class-independent post-mix loudness
+  headroom_db: 1.0
+  limiter_prob: 0.1
+  level_policy_probs: {natural: 0.4, flat: 0.4, anticorrelated: 0.2}
+  flatten_max_gain_db: 12.0
+  flatten_smooth_ms: 200.0
+  anticorrelated_db: 6.0
+  label_occupancy: 0.5
+  label_smooth_frames: 3
+
+rir:
+  fs: 16000
+  array: chime3                    # 6-mic tablet array; use "circular" for a ring
+  n_mics: 6
+  room_x: [3.0, 8.0]
+  room_y: [3.0, 8.0]
+  room_z: [2.5, 3.5]
+  rt60: [0.15, 0.7]
+  src_distance: [0.5, 4.0]
+  min_speaker_separation: 0.5
+  max_order: 6
+
+data:
+  n_items: 8000
+  n_rooms: 512                     # rooms are disjoint across splits by construction
+  gain_perturb_db: 24.0
+  synthetic_speakers: 60
+  # Point these at real corpora for real training:
+  # source_manifest: /data/manifests/speakers.json   # {speaker_id: [wav, ...]}
+  # noise_manifest:  /data/manifests/noise.txt
+  splits:
+    val:
+      n_items: 400
+    test:
+      n_items: 800
+# real_rir_root: /data/rirs           # measured RIRs, [C, L] .npy files
+
+model:
+  n_mics: 6
+  ref_channel: 0
+  n_fft: 512
+  hop_length: 160
+  use_delta: true
+  use_ild: true
+  use_ipd: true
+  use_msc: true
+  msc_window: 8                     # 80 ms coherence window
+  use_gcc: true
+  gcc_max_lag: 12                   # covers ~0.25 m of microphone spacing
+  level_mode: relative              # loudness reaches the VAD branch only
+  level_window: 200
+  n_bands: 64
+  dim_hidden: 48
+  dim_squeeze: 8
+  n_tf_blocks: 4
+  tf_time_kernel: 5
+  tf_dilations: [1, 2, 4, 8]
+  dim_temporal: 128
+  n_conformer_blocks: 4
+  num_heads: 4
+  conv_kernel: 15
+  attn_window: 200                  # 2 s of attention context per block
+  dropout: 0.1
+  max_speakers: 2                   # classes: silence / 1 speaker / 2+ speakers
+  n_spk_streams: 2
+  energy_adv_weight: 1.0
+  label_delay_frames: 0
+
+loss:
+  class_weights: [1.0, 1.0, 3.0]    # overlap is the rare class
+  focal_gamma: 0.0
+  w_ce: 1.0
+  w_spk: 0.3
+  w_consistency: 1.0
+  w_energy_adv: 0.1
+
+train:
+  epochs: 40
+  batch_size: 8
+  grad_accum: 2
+  lr: 1.0e-3
+  weight_decay: 1.0e-2
+  grad_clip: 5.0
+  warmup_steps: 500
+  num_workers: 8
+  amp: true
+  gain_consistency: true
+  val_items: 200
+
+# Curriculum: first make the energy shortcut useless, then restore natural levels
+# for calibration, then (optionally) fine-tune on measured rooms / real audio.
+curriculum:
+  - epochs: 12
+    sim:
+      level_policy_probs: {natural: 0.1, flat: 0.5, anticorrelated: 0.4}
+      sir_db_range: [-15.0, 15.0]
+      snr_db_range: [5.0, 25.0]
+  - epochs: 18
+    sim:
+      level_policy_probs: {natural: 0.4, flat: 0.4, anticorrelated: 0.2}
+      snr_db_range: [0.0, 25.0]
+  # Swap in real_rir_root and the real source/noise manifests for this last stage.
+  - epochs: 10
+    sim:
+      level_policy_probs: {natural: 0.6, flat: 0.3, anticorrelated: 0.1}
