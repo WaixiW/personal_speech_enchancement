@@ -2,19 +2,26 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import copy
+import importlib.util
 import sys
 import os
 
-# Add CrossNet to the path to import
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'CrossNet'))
+# CrossNet lives under ../../CrossNet/models/, whose package name collides with
+# USEF-TSE's own top-level `models` package, so `from models.arch...` resolves to
+# the wrong one. Load it by file path instead, as models/model_hybrid_tse*.py do.
+_CROSSNET_PY = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), '..', '..', 'CrossNet', 'models', 'arch', 'CrossNet.py')
+)
 
-try:
-    from models.arch.CrossNet import CrossNet
-except ImportError:
-    # Fallback: try relative import
-    import sys
-    sys.path.append('../../CrossNet')
-    from models.arch.CrossNet import CrossNet
+
+def _load_crossnet():
+    spec = importlib.util.spec_from_file_location('_crossnet_arch', _CROSSNET_PY)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.CrossNet
+
+
+CrossNet = _load_crossnet()
 
 from models.local.PositionalEncoding import PositionalEncoding
 

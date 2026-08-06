@@ -9,6 +9,11 @@ Monorepo layout:
 | `X-TF-GridNet/` | Personalized TF-GridNet fork with streaming notes |
 | `TSE_SOTA_RESEARCH_REPORT.md` | Literature notes on TSE directions |
 | `SPEECH_SEPARATION_MODELS_ANALYSIS.md` | Comparison of local model families |
+| `MODEL_COMPRESSION_EDGE_RESEARCH_REPORT.md` | Compressing these models for edge deployment: distillation, progressive pruning, quantization, and a staged roadmap |
+
+## Model complexity
+
+`python tools/complexity.py --config 'config/*.yaml' --duration 1.0 --runtime`, run from `USEF-TSE/`, reports parameters, MACs per second and per frame, a per-submodule breakdown, and single-thread RTF for each config. Measured baselines and the edge budgets they are compared against are in [MODEL_COMPRESSION_EDGE_RESEARCH_REPORT.md](MODEL_COMPRESSION_EDGE_RESEARCH_REPORT.md) §1.
 
 ## Nested Git history
 
